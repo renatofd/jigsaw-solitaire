@@ -7,5 +7,5 @@ export default defineConfig({
   base: './',
   build: { target: 'es2022', outDir: 'dist-single' },
   plugins: [viteSingleFile()],
-  define: { __BUILD__: JSON.stringify(buildInfo()) },
+  define: { __BUILD__: JSON.stringify(buildInfo()), __GD_GAME_ID__: JSON.stringify('') },
 });

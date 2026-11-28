@@ -36,3 +36,13 @@ Game events (`measure(categoria, o quê, ação)`):
 | `settings` | `music`, `sfx` / `language` / `reset-progress` | `on`/`off` / código do idioma / `confirm` |
 
 Teste com SDK falso (tutorial + ordem dos eventos): `npx vite preview` e `node tests/poki.mjs`.
+
+## GameDistribution
+Build separado, sem o SDK do Poki: `npm run build:gd` gera `dist-gd/` e `jigsaw-cards-gd-<versão>.zip` (index.html na raiz, pronto para a aba Upload do painel do GD).
+- `src/platform.ts` escolhe o SDK no build: `vite build` = Poki, `vite build --mode gd` = GameDistribution (`src/gd.ts`). O ID do jogo no GD fica em `vite.config.ts`.
+- Anúncio (`gdsdk.showAd()`) ao abrir um nível; o GD controla a frequência. Durante o anúncio a música e os efeitos ficam mudos (`SDK_GAME_PAUSE` / `SDK_GAME_START`).
+- Dica premiada: sem dicas, o selo do botão vira ▶ e o jogador pode assistir a um anúncio premiado (`showAd('rewarded')`) para ganhar +1 dica. Se o anúncio falhar ou for bloqueado, nada muda.
+- Se o SDK não carregar (bloqueador, offline), o jogo segue normal.
+- Capas do painel (512x384, 512x512, 200x120, 1280x720, 1280x550): `node scripts/gd-thumbs.mjs` → `marketing/gamedistribution/`.
+
+Teste com SDK falso: `npx vite build --mode gd && npx vite preview --outDir dist-gd` e `node tests/gd.mjs`.
