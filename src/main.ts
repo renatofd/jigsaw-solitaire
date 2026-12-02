@@ -2,8 +2,8 @@ import { type Board, type Suggestion, clampOffset, groupIds, isSolved, moveGroup
 import { ALL_PICTURES, THEMES, type Picture, type Theme, gridFor } from './levels';
 import { groupPath } from './outline';
 import { type Lang, LANGS, applyStatic, detectLang, isLang, lang, langInfo, pictureTitle, setLang, t } from './i18n';
-import { initAudio, play, setMusic, setSfx } from './audio';
-import { gameplayStart, gameplayStop, initPoki, loadingFinished, measure } from './poki';
+import { initAudio, play, setAdPause, setMusic, setSfx } from './audio';
+import { adBreak, canReward, gameplayStart, gameplayStop, initSdk, loadingFinished, measure, onAdPause, rewardedAd } from './platform';
 
 const SAVE_KEY = 'jigsaw-solitaire:save:v2';
 const SETTINGS_KEY = 'jigsaw-solitaire:settings';
@@ -97,7 +97,7 @@ function showHome() {
       el.innerHTML = `<span>${i + 1}</span>`;
       el.classList.add('current');
       el.setAttribute('aria-label', t('level', { n: i + 1 }));
-      el.addEventListener('click', () => { play('click'); startLevel(themeIndex(), i); });
+      el.addEventListener('click', () => { play('click'); openLevel(themeIndex(), i); });
     } else {
       el.classList.add('locked');
       el.innerHTML = LOCK_SVG;
@@ -164,7 +164,7 @@ $('btn-play').addEventListener('click', () => {
   const th = themeIndex();
   const next = nextInTheme(THEMES[th]);
   play('click');
-  if (next >= 0) startLevel(th, next);
+  if (next >= 0) openLevel(th, next);
   else changeTheme(1);
 });
 
@@ -209,6 +209,15 @@ function preload(src: string) {
 
 function levelName() {
   return `${themeTitle(THEMES[levelTheme])} ${levelIndex + 1}/${THEMES[levelTheme].pictures.length}`;
+}
+
+/** Abre um nível depois do intervalo comercial da plataforma (se houver). */
+let opening = false;
+async function openLevel(th: number, i: number) {
+  if (opening) return;
+  opening = true;
+  try { await adBreak(); } finally { opening = false; }
+  void startLevel(th, i);
 }
 
 async function startLevel(th: number, i: number) {
@@ -537,8 +546,13 @@ function updateHint() {
   const btn = $<HTMLButtonElement>('btn-hint');
   badge.textContent = String(save.hints);
   btn.title = save.hints > 0 ? t('hint') : t('noHints');
+  const ad = save.hints === 0 && canReward();
+  // Sem dicas e com anúncio premiado: o selo vira "▶" (assistir anúncio = +1 dica).
+  if (ad) badge.textContent = '▶';
+  if (ad) btn.title = t('watchAdHint');
   btn.setAttribute('aria-label', btn.title);
-  btn.classList.toggle('empty', save.hints === 0);
+  btn.classList.toggle('empty', save.hints === 0 && !ad);
+  btn.classList.toggle('ad', ad);
   btn.disabled = solved;
 }
 
@@ -546,9 +560,10 @@ function updateHint() {
 $('btn-hint').addEventListener('click', () => {
   if (solved || drag) return;
   if (save.hints === 0) {
+    measure('hint', 'empty', 'tap');
+    if (canReward()) { void rewardHint(); return; }
     play('locked');
     toast(t('noHints'));
-    measure('hint', 'empty', 'tap');
     return;
   }
   const target = board.cells.findIndex((id, pos) => id !== pos);
@@ -570,6 +585,26 @@ $('btn-hint').addEventListener('click', () => {
   }
   applyMove(group, r, c);
 });
+
+/** Anúncio premiado opcional: assistiu até o fim, ganha uma dica. */
+let rewarding = false;
+async function rewardHint() {
+  if (rewarding) return;
+  rewarding = true;
+  measure('hint', 'rewarded', 'start');
+  const ok = await rewardedAd();
+  rewarding = false;
+  if (ok) {
+    save.hints++;
+    persist();
+    updateHint();
+    play('hint');
+    toast(t('hintReward'));
+    measure('hint', 'rewarded', 'complete');
+  } else {
+    measure('hint', 'rewarded', 'fail');
+  }
+}
 
 // ---------- Vitória ----------
 
@@ -773,8 +808,9 @@ new ResizeObserver(() => {
   },
 };
 
-// O Poki pede para iniciar o SDK antes do jogo; se falhar, o jogo abre do mesmo jeito.
-initPoki().then(() => {
+// A plataforma (Poki ou GameDistribution) pede para iniciar o SDK antes do jogo; se falhar, o jogo abre do mesmo jeito.
+onAdPause(setAdPause);
+initSdk().then(() => {
   refreshTexts();
   showHome();
   loadingFinished();

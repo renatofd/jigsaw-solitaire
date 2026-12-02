@@ -12,6 +12,8 @@ let track = Math.floor(Math.random() * PLAYLIST.length);
 let musicOn = true;
 let sfxOn = true;
 let unlocked = false;
+/** Pausado enquanto a plataforma mostra um anúncio. */
+let adPaused = false;
 
 function pool(name: Sfx): HTMLAudioElement[] {
   let list = pools.get(name);
@@ -25,7 +27,7 @@ function pool(name: Sfx): HTMLAudioElement[] {
 }
 
 export function play(name: Sfx) {
-  if (!sfxOn || !unlocked) return;
+  if (!sfxOn || !unlocked || adPaused) return;
   const list = pool(name);
   // reaproveita um elemento livre; se todos estiverem tocando, cria outro (até 4)
   let el = list.find((a) => a.paused || a.ended);
@@ -40,7 +42,7 @@ export function play(name: Sfx) {
 }
 
 function startMusic() {
-  if (!musicOn || !unlocked) return;
+  if (!musicOn || !unlocked || adPaused || document.hidden) return;
   if (!musicEl) {
     musicEl = new Audio(PLAYLIST[track]);
     musicEl.volume = MUSIC_VOLUME;
@@ -57,6 +59,14 @@ export function setMusic(on: boolean) {
   musicOn = on;
   if (on) startMusic();
   else musicEl?.pause();
+}
+
+/** Silencia tudo durante um anúncio e retoma a música depois. */
+export function setAdPause(paused: boolean) {
+  if (adPaused === paused) return;
+  adPaused = paused;
+  if (paused) musicEl?.pause();
+  else startMusic();
 }
 
 export function setSfx(on: boolean) {

@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "build:single": "vite build -c vite.artifact.config.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:gd": "tsc && vite build --mode gd && node scripts/zip-gd.mjs"
   },
   "keywords": [],
   "author": "",
