@@ -3,7 +3,7 @@ import { ALL_PICTURES, THEMES, type Picture, type Theme, gridFor } from './level
 import { groupPath } from './outline';
 import { type Lang, LANGS, applyStatic, detectLang, isLang, lang, langInfo, pictureTitle, setLang, t } from './i18n';
 import { initAudio, play, setAdPause, setMusic, setSfx } from './audio';
-import { adBreak, canReward, gameplayStart, gameplayStop, initSdk, loadingFinished, measure, onAdPause, rewardedAd } from './platform';
+import { adBreak, canReward, gameplayStart, gameplayStop, getItem, initSdk, loadingFinished, measure, onAdPause, platformLanguage, rewardedAd, setItem } from './platform';
 
 const SAVE_KEY = 'jigsaw-solitaire:save:v2';
 const SETTINGS_KEY = 'jigsaw-solitaire:settings';
@@ -22,7 +22,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 function loadSave(): Save {
   const empty: Save = { hints: HINTS_START, done: [] };
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = getItem(SAVE_KEY);
     return raw ? { ...empty, ...JSON.parse(raw) } : empty;
   } catch {
     return empty;
@@ -30,7 +30,7 @@ function loadSave(): Save {
 }
 let save = loadSave();
 function persist() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* sem armazenamento */ }
+  setItem(SAVE_KEY, JSON.stringify(save));
 }
 
 // Preferências ficam separadas do progresso: apagar o progresso não muda idioma nem som.
@@ -38,7 +38,7 @@ interface Settings { music: boolean; sfx: boolean; lang?: Lang }
 function loadSettings(): Settings {
   const def: Settings = { music: true, sfx: true };
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = getItem(SETTINGS_KEY);
     return raw ? { ...def, ...JSON.parse(raw) } : def;
   } catch {
     return def;
@@ -46,9 +46,11 @@ function loadSettings(): Settings {
 }
 const settings = loadSettings();
 function persistSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* sem armazenamento */ }
+  setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
-setLang(isLang(settings.lang) ? settings.lang : detectLang());
+// Sem idioma escolhido: usa o da plataforma (se houver um que o jogo tenha), senão o do navegador.
+const pLang = platformLanguage()?.toLowerCase().split('-')[0];
+setLang(isLang(settings.lang) ? settings.lang : isLang(pLang) ? pLang : detectLang());
 initAudio(settings.music, settings.sfx);
 
 const themeTitle = (th: Theme) => t(`theme.${th.id}`);
@@ -466,7 +468,7 @@ let tutorial: Suggestion | null = null;
 let tutTipTimer = 0;
 
 function tutorialPending(): boolean {
-  try { return localStorage.getItem(TUTORIAL_KEY) !== 'done'; } catch { return true; }
+  return getItem(TUTORIAL_KEY) !== 'done';
 }
 
 function startTutorial() {
@@ -525,7 +527,7 @@ function placeTutorial() {
 function tutorialAfterMove(merged: boolean) {
   if (!tutorial) return;
   if (merged || isSolved(board)) {
-    try { localStorage.setItem(TUTORIAL_KEY, 'done'); } catch { /* sem armazenamento */ }
+    setItem(TUTORIAL_KEY, 'done');
     measure('tutorial', 'first-move', 'complete');
     tutorial = null;
     tutEl.hidden = true;
@@ -808,7 +810,7 @@ new ResizeObserver(() => {
   },
 };
 
-// A plataforma (Poki ou GameDistribution) pede para iniciar o SDK antes do jogo; se falhar, o jogo abre do mesmo jeito.
+// A plataforma (Poki, GameDistribution ou Playgama) pede para iniciar o SDK antes do jogo; se falhar, o jogo abre do mesmo jeito.
 onAdPause(setAdPause);
 initSdk().then(() => {
   refreshTexts();

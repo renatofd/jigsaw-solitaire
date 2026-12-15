@@ -46,3 +46,9 @@ Build separado, sem o SDK do Poki: `npm run build:gd` gera `dist-gd/` e `jigsaw-
 - Capas do painel (512x384, 512x512, 200x120, 1280x720, 1280x550) feitas com GPT image (sprite-gen) a partir do ícone `marketing/icone-jardim-encantado.png`: `marketing/gamedistribution/`.
 
 Teste com SDK falso: `npx vite build --mode gd && npx vite preview --outDir dist-gd` e `node tests/gd.mjs`.
+
+## Playgama
+Build separado, sem o SDK do Poki: `npm run build:playgama` gera `dist-playgama/` e `jigsaw-cards-playgama-<versão>.zip` (index.html e `playgama-bridge-config.json` na raiz).
+- `src/playgama.ts` usa o [Playgama Bridge](https://wiki.playgama.com/playgama/bridge-sdk/getting-started) do CDN (`bridge.playgama.com/v2/stable`). O Bridge inicia antes de o jogo ler ou desenhar algo (top-level await), e o progresso vai pelo Storage do Bridge (as três chaves `jigsaw-solitaire:*` lidas de uma vez na abertura). Nos outros builds continua o localStorage.
+- Mensagens: `game_ready` com a tela inicial pronta, `gameplay_started/stopped`, `level_started/level_completed`. Intersticial (`level_start`) ao abrir um nível; premiado (`extra_hint`) = +1 dica quando acabam as dicas. Som pausa durante anúncio, pausa da plataforma ou áudio desligado pela plataforma. Idioma inicial vem da plataforma.
+- Teste: `npm run build:playgama && npx vite preview --outDir dist-playgama --port 4180` e `node tests/playgama.mjs` (SDK real do npm em modo mock + Bridge falso).
