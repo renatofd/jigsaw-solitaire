@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "build:single": "vite build -c vite.artifact.config.ts",
     "preview": "vite preview",
-    "build:gd": "tsc && vite build --mode gd && node scripts/zip-gd.mjs"
+    "build:gd": "tsc && vite build --mode gd && node scripts/zip-gd.mjs",
+    "build:playgama": "tsc && vite build --mode playgama && node scripts/zip-playgama.mjs"
   },
   "keywords": [],
   "author": "",
@@ -17,7 +18,8 @@
     "playwright": "^1.64.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "@playgama/bridge": "^2.5.3"
   },
   "private": true,
   "type": "module"

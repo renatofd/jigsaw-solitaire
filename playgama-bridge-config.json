@@ -1,0 +1,7 @@
+{
+  "advertisement": {
+    "minimumDelayBetweenInterstitial": 60,
+    "interstitial": { "preloadOnStart": "level_start" },
+    "rewarded": { "preloadOnStart": "extra_hint" }
+  }
+}
